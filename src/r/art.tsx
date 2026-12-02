@@ -27,6 +27,24 @@ import bg_garden_night from './plates/bg_garden_night.jpg';
 import bg_castletown_night from './plates/bg_castletown_night.jpg';
 import bg_forest_night from './plates/bg_forest_night.jpg';
 import bg_river_night from './plates/bg_river_night.jpg';
+import bg_edo_town_dusk from './plates/bg_edo_town_dusk.jpg';
+import bg_edo_shrine_dawn from './plates/bg_edo_shrine_dawn.jpg';
+import bg_river_dawn from './plates/bg_river_dawn.jpg';
+import bg_river_day from './plates/bg_river_day.jpg';
+import bg_river_dusk from './plates/bg_river_dusk.jpg';
+import bg_harbour_day from './plates/bg_harbour_day.jpg';
+import bg_harbour_dusk from './plates/bg_harbour_dusk.jpg';
+import bg_harbour_night from './plates/bg_harbour_night.jpg';
+import bg_terraces_day from './plates/bg_terraces_day.jpg';
+import bg_terraces_dusk from './plates/bg_terraces_dusk.jpg';
+import bg_fields_dawn from './plates/bg_fields_dawn.jpg';
+import bg_fields_day from './plates/bg_fields_day.jpg';
+import bg_fields_dusk from './plates/bg_fields_dusk.jpg';
+import bg_garden_day from './plates/bg_garden_day.jpg';
+import bg_orchard_day from './plates/bg_orchard_day.jpg';
+import bg_orchard_dusk from './plates/bg_orchard_dusk.jpg';
+import bg_mountains_night from './plates/bg_mountains_night.jpg';
+import bg_bamboo_dusk from './plates/bg_bamboo_dusk.jpg';
 import React from 'react';
 export type Spec = {view?: {z?: number; x?: number; y?: number}; riverX?: number; smokeX?: number; sky?: string; land?: string; frame?: string; fx?: string[]; things?: any[]; cam?: string; seed?: string | number};
 export const W = 1920, H = 1080;
@@ -858,7 +876,7 @@ const Group = ({x, y, s = 1, n = 5, c}: any) => <g>{Array.from({length: n}, (_, 
 // group, lying) stay code-drawn and animated — they are the moving element.
 // A land/sky or thing with no plate falls back to the code-drawn original, so
 // older packs and unpainted vocab keep working unchanged. See BUILD-REPORT.md.
-const BG_PLATES: Record<string, any> = {'snow|dawn': bg_snow_dawn, 'snow|day': bg_snow_day, 'snow|night': bg_snow_night, 'snowforest|day': bg_snowforest_day, 'snowforest|night': bg_snowforest_night, 'tundra|dusk': bg_tundra_dusk, 'frozenlake|night': bg_frozenlake_night, 'aurora|night': bg_aurora_night, 'mountains|dawn': bg_mountains_dawn, 'mountains|dusk': bg_mountains_dusk, 'village|dawn': bg_village_dawn, 'village|day': bg_village_day, 'village|dusk': bg_village_dusk, 'village|night': bg_village_night, 'village|overcast': bg_village_overcast, 'cottage|dawn': bg_int_cottage, 'cottage|day': bg_int_cottage, 'cottage|dusk': bg_int_cottage, 'cottage|night': bg_int_cottage, 'cottage|overcast': bg_int_cottage, 'yurt|dawn': bg_int_yurt, 'yurt|day': bg_int_yurt, 'yurt|dusk': bg_int_yurt, 'yurt|night': bg_int_yurt, 'kitchen|dawn': bg_int_kitchen, 'kitchen|day': bg_int_kitchen, 'kitchen|dusk': bg_int_kitchen, 'kitchen|night': bg_int_kitchen, 'workshop|dawn': bg_int_workshop, 'workshop|day': bg_int_workshop, 'workshop|dusk': bg_int_workshop, 'workshop|night': bg_int_workshop, 'tavern|dawn': bg_int_tavern, 'tavern|day': bg_int_tavern, 'tavern|dusk': bg_int_tavern, 'tavern|night': bg_int_tavern, 'cell|dawn': bg_int_cell, 'cell|day': bg_int_cell, 'cell|dusk': bg_int_cell, 'cell|night': bg_int_cell, 'library|dawn': bg_int_library, 'library|day': bg_int_library, 'library|dusk': bg_int_library, 'library|night': bg_int_library, 'monastery|dawn': bg_monastery_dawn, 'market|dusk': bg_marketsquare_dusk, 'hall|night': bg_int_greathall, 'garden|night': bg_garden_night, 'castletown|night': bg_castletown_night, 'forest|night': bg_forest_night, 'river|night': bg_river_night};
+const BG_PLATES: Record<string, any> = {'snow|dawn': bg_snow_dawn, 'snow|day': bg_snow_day, 'snow|night': bg_snow_night, 'snowforest|day': bg_snowforest_day, 'snowforest|night': bg_snowforest_night, 'tundra|dusk': bg_tundra_dusk, 'frozenlake|night': bg_frozenlake_night, 'aurora|night': bg_aurora_night, 'mountains|dawn': bg_mountains_dawn, 'mountains|dusk': bg_mountains_dusk, 'village|dawn': bg_village_dawn, 'village|day': bg_village_day, 'village|dusk': bg_village_dusk, 'village|night': bg_village_night, 'village|overcast': bg_village_overcast, 'cottage|dawn': bg_int_cottage, 'cottage|day': bg_int_cottage, 'cottage|dusk': bg_int_cottage, 'cottage|night': bg_int_cottage, 'cottage|overcast': bg_int_cottage, 'yurt|dawn': bg_int_yurt, 'yurt|day': bg_int_yurt, 'yurt|dusk': bg_int_yurt, 'yurt|night': bg_int_yurt, 'kitchen|dawn': bg_int_kitchen, 'kitchen|day': bg_int_kitchen, 'kitchen|dusk': bg_int_kitchen, 'kitchen|night': bg_int_kitchen, 'workshop|dawn': bg_int_workshop, 'workshop|day': bg_int_workshop, 'workshop|dusk': bg_int_workshop, 'workshop|night': bg_int_workshop, 'tavern|dawn': bg_int_tavern, 'tavern|day': bg_int_tavern, 'tavern|dusk': bg_int_tavern, 'tavern|night': bg_int_tavern, 'cell|dawn': bg_int_cell, 'cell|day': bg_int_cell, 'cell|dusk': bg_int_cell, 'cell|night': bg_int_cell, 'library|dawn': bg_int_library, 'library|day': bg_int_library, 'library|dusk': bg_int_library, 'library|night': bg_int_library, 'monastery|dawn': bg_monastery_dawn, 'market|dusk': bg_marketsquare_dusk, 'hall|night': bg_int_greathall, 'garden|night': bg_garden_night, 'castletown|night': bg_castletown_night, 'forest|night': bg_forest_night, 'river|night': bg_river_night, 'edo_town|dusk': bg_edo_town_dusk, 'edo_shrine|dawn': bg_edo_shrine_dawn, 'river|dawn': bg_river_dawn, 'river|day': bg_river_day, 'river|dusk': bg_river_dusk, 'harbour|day': bg_harbour_day, 'harbour|dusk': bg_harbour_dusk, 'harbour|night': bg_harbour_night, 'terraces|day': bg_terraces_day, 'terraces|dusk': bg_terraces_dusk, 'fields|dawn': bg_fields_dawn, 'fields|day': bg_fields_day, 'fields|dusk': bg_fields_dusk, 'garden|day': bg_garden_day, 'orchard|day': bg_orchard_day, 'orchard|dusk': bg_orchard_dusk, 'mountains|night': bg_mountains_night, 'bamboo|dusk': bg_bamboo_dusk};
 const FG_PLATES: Record<string, any> = {}; // foreground strips OFF (Bruce, 2026-11-16)
 // h = height in scene units at scale 1 (matched to the drawn originals);
 // aspect/ax come from the keyed PNG (ax = alpha-centroid anchor fraction);
