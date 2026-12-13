@@ -105,6 +105,24 @@ def main(d):
         s = thumbnail(tok, vid, tp)
         print("thumbnail", "ok" if s == 200 else f"FAILED {s} (needs a phone-verified channel)")
         info["thumbnail"] = "ok" if s == 200 else f"failed ({s})"
+    if meta.get("playlist"):
+        s, _, b = call("GET", f"{API}/youtube/v3/playlists?part=snippet&mine=true&maxResults=50",
+                       {"Authorization": "Bearer " + tok})
+        pid = None
+        if s == 200:
+            for pl in json.loads(b).get("items", []):
+                if pl["snippet"]["title"].strip().lower() == meta["playlist"].strip().lower():
+                    pid = pl["id"]; break
+        if pid:
+            s, _, _ = call("POST", f"{API}/youtube/v3/playlistItems?part=snippet",
+                           {"Authorization": "Bearer " + tok, "Content-Type": "application/json"},
+                           json.dumps({"snippet": {"playlistId": pid,
+                               "resourceId": {"kind": "youtube#video", "videoId": vid}}}).encode())
+            print("playlist", "ok" if s in (200, 201) else f"FAILED {s}")
+            info["playlist"] = "ok" if s in (200, 201) else f"failed ({s})"
+        else:
+            print("playlist not found by name")
+            info["playlist"] = "not found"
     json.dump(info, open(os.path.join(d, "youtube.json"), "w"))
     open(os.path.join(d, "youtube.txt"), "w").write("\n".join(f"{k}: {v}" for k, v in info.items()) + "\n")
 
