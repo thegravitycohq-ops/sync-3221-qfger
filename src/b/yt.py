@@ -97,6 +97,9 @@ def main(d):
     cc = captions(tok, vid, os.path.join(d, "captions.srt"), "en-US")
     print("captions", "ok" if cc else "FAILED (upload captions.srt by hand)")
     info["captions"] = cc or "failed"
+    if meta.get("thumb_b64"):
+        import base64 as _b64
+        open(os.path.join(d, "thumb.jpg"), "wb").write(_b64.b64decode(meta["thumb_b64"]))
     tp = os.path.join(d, "thumb.jpg")
     if os.path.exists(tp):
         s = thumbnail(tok, vid, tp)
