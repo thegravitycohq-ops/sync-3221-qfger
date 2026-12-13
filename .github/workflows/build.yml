@@ -201,10 +201,10 @@ jobs:
           ffmpeg -v error -i o/narration.m4a -codec:a libmp3lame -b:a 192k o/audio.mp3
           printf '%s' "$RCLONE_CONF" > rc.conf
           S=$(cat o/slug.txt)
-          for f in video.mp4 captions.srt desc.txt thumb.jpg audio.mp3; do rclone --config rc.conf copyto o/$f "gdrive:Out/$S/$f"; done
-          F=$(rclone --config rc.conf lsjson --dirs-only gdrive:Out | jq -r --arg s "$S" '[.[] | select(.Name == $s)][0].ID')
-          V=$(rclone --config rc.conf lsjson "gdrive:Out/$S" | jq -r '[.[] | select(.Name == "video.mp4")][0].ID')
-          A=$(rclone --config rc.conf lsjson "gdrive:Out/$S" | jq -r '[.[] | select(.Name == "audio.mp3")][0].ID')
+          for f in video.mp4 captions.srt desc.txt thumb.jpg audio.mp3; do rclone --config rc.conf copyto o/$f "gdrive:Out/$S/$f" || echo "drive backup skipped for $f"; done
+          F=$(rclone --config rc.conf lsjson --dirs-only gdrive:Out 2>/dev/null | jq -r --arg s "$S" '[.[] | select(.Name == $s)][0].ID // ""' || echo "")
+          V=$(rclone --config rc.conf lsjson "gdrive:Out/$S" 2>/dev/null | jq -r '[.[] | select(.Name == "video.mp4")][0].ID // ""' || echo "")
+          A=$(rclone --config rc.conf lsjson "gdrive:Out/$S" 2>/dev/null | jq -r '[.[] | select(.Name == "audio.mp3")][0].ID // ""' || echo "")
           jq -n --arg f "$F" --arg v "$V" --arg a "$A" '{drive: ("https://drive.google.com/drive/folders/" + $f), video: ("https://drive.google.com/file/d/" + $v + "/view"), audio: ("https://drive.google.com/file/d/" + $a + "/view")}' > o/result.json
       - name: publish
         id: yt
@@ -218,7 +218,7 @@ jobs:
           P=$(jq -r .privacy o/meta.json); echo "meta.publish = $P"; [ "$P" = off ] && { echo "publish skipped: meta.publish is off"; exit 0; }
           if [ -z "$YT_REFRESH_TOKEN" ]; then echo "publish skipped: YouTube secrets not set"; echo '{"error":"YouTube secrets are not set in the repo"}' > o/youtube.json; exit 0; fi
           python3 src/b/yt.py o
-          rclone --config rc.conf copyto o/youtube.txt "gdrive:Out/$(cat o/slug.txt)/youtube.txt"
+          rclone --config rc.conf copyto o/youtube.txt "gdrive:Out/$(cat o/slug.txt)/youtube.txt" || echo "drive backup skipped for youtube.txt"
       - name: report
         env:
           SCRIPT_KEY: ${{ secrets.SCRIPT_KEY }}
