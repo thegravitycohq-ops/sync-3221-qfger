@@ -388,6 +388,14 @@ def assemble(script, us, counts, out, brand=None, ffmpeg=True, audio=None):
     if intro_e is not None:
         plan["intro"] = {"s": round(intro_s, 3), "e": intro_e}
     meta = yt_meta(m, chapters, total)
+    _tb = os.path.join(HERE, "..", "r", "thumb.bin")
+    if os.path.exists(_tb) and os.environ.get("SCRIPT_KEY"):
+        import base64 as _b64
+        _p = subprocess.run(["openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "10000",
+                             "-md", "sha256", "-pass", "env:SCRIPT_KEY", "-in", _tb],
+                            capture_output=True)
+        if _p.returncode == 0 and _p.stdout:
+            meta["thumb_b64"] = _b64.b64encode(_p.stdout).decode()
     json.dump(plan, open(os.path.join(out, "plan.json"), "w"))
     json.dump(thumb_spec(m, worlds, total), open(os.path.join(out, "thumb.json"), "w"))
     json.dump(meta, open(os.path.join(out, "meta.json"), "w"))
