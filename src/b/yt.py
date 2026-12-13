@@ -38,6 +38,8 @@ def access_token():
 def start_upload(tok, meta, size, lang):
     sn = {"title": meta["title"], "description": meta["description"], "tags": meta["tags"], "categoryId": meta["category"], "defaultLanguage": lang, "defaultAudioLanguage": lang}
     st = {"privacyStatus": meta["privacy"], "selfDeclaredMadeForKids": False}
+    if meta.get("publish_at"):
+        st["publishAt"] = meta["publish_at"]
     if meta.get("synthetic"):
         st["containsSyntheticMedia"] = True
     h = {"Authorization": "Bearer " + tok, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}
