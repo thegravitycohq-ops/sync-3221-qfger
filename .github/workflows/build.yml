@@ -174,20 +174,20 @@ jobs:
           # apt guard (2026-11-27): see the voice job — unused Microsoft/Azure repos removed, refresh retried, never aborts; the install is the gate.
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources /etc/apt/sources.list.d/azure-cli.list
           for i in 1 2 3; do sudo apt-get update -qq && break || sleep 5; done
-          sudo apt-get install -y -qq ffmpeg rclone jq
+          sudo apt-get install -y -qq ffmpeg jq
+          sudo apt-get install -y -qq rclone || echo "rclone unavailable, drive backup will be skipped"
           command -v gh >/dev/null || sudo apt-get install -y -qq gh
-          for t in ffmpeg rclone jq openssl python3 gh; do command -v $t >/dev/null || { echo "missing tool: $t"; exit 1; }; done
+          for t in ffmpeg jq openssl python3 gh; do command -v $t >/dev/null || { echo "missing tool: $t"; exit 1; }; done
       - uses: actions/download-artifact@v4
         with: {pattern: "c-*", path: dl}
       - uses: actions/download-artifact@v4
         with: {name: p2, path: dl/p2}
       - uses: actions/download-artifact@v4
         with: {name: t1, path: dl/t1}
-      - name: merge and store
+      - name: merge
         id: st
         env:
           SCRIPT_KEY: ${{ secrets.SCRIPT_KEY }}
-          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
           dec() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 10000 -md sha256 -pass env:SCRIPT_KEY "$@"; }
           mkdir o
@@ -199,18 +199,11 @@ jobs:
           done
           ffmpeg -v error -f concat -safe 0 -i list.txt -i o/narration.m4a -c:v copy -c:a copy -movflags +faststart o/video.mp4
           ffmpeg -v error -i o/narration.m4a -codec:a libmp3lame -b:a 192k o/audio.mp3
-          printf '%s' "$RCLONE_CONF" > rc.conf
-          S=$(cat o/slug.txt)
-          for f in video.mp4 captions.srt desc.txt thumb.jpg audio.mp3; do rclone --config rc.conf copyto o/$f "gdrive:Out/$S/$f" || echo "drive backup skipped for $f"; done
-          F=$(rclone --config rc.conf lsjson --dirs-only gdrive:Out 2>/dev/null | jq -r --arg s "$S" '[.[] | select(.Name == $s)][0].ID // ""' || echo "")
-          V=$(rclone --config rc.conf lsjson "gdrive:Out/$S" 2>/dev/null | jq -r '[.[] | select(.Name == "video.mp4")][0].ID // ""' || echo "")
-          A=$(rclone --config rc.conf lsjson "gdrive:Out/$S" 2>/dev/null | jq -r '[.[] | select(.Name == "audio.mp3")][0].ID // ""' || echo "")
-          jq -n --arg f "$F" --arg v "$V" --arg a "$A" '{drive: ("https://drive.google.com/drive/folders/" + $f), video: ("https://drive.google.com/file/d/" + $v + "/view"), audio: ("https://drive.google.com/file/d/" + $a + "/view")}' > o/result.json
+          echo '{"drive":"","video":"","audio":""}' > o/result.json
       - name: publish
         id: yt
         continue-on-error: true
         env:
-          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
@@ -218,7 +211,21 @@ jobs:
           P=$(jq -r .privacy o/meta.json); echo "meta.publish = $P"; [ "$P" = off ] && { echo "publish skipped: meta.publish is off"; exit 0; }
           if [ -z "$YT_REFRESH_TOKEN" ]; then echo "publish skipped: YouTube secrets not set"; echo '{"error":"YouTube secrets are not set in the repo"}' > o/youtube.json; exit 0; fi
           python3 src/b/yt.py o
-          rclone --config rc.conf copyto o/youtube.txt "gdrive:Out/$(cat o/slug.txt)/youtube.txt" || echo "drive backup skipped for youtube.txt"
+      - name: drive backup
+        continue-on-error: true
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          command -v rclone >/dev/null || { echo "drive backup skipped: rclone unavailable"; exit 0; }
+          printf '%s' "$RCLONE_CONF" > rc.conf
+          S=$(cat o/slug.txt)
+          for f in video.mp4 captions.srt desc.txt thumb.jpg audio.mp3 youtube.txt; do
+            [ -f o/$f ] && { rclone --config rc.conf copyto o/$f "gdrive:Out/$S/$f" || echo "drive backup skipped for $f"; }
+          done
+          F=$(rclone --config rc.conf lsjson --dirs-only gdrive:Out 2>/dev/null | jq -r --arg s "$S" '[.[] | select(.Name == $s)][0].ID // ""' || echo "")
+          V=$(rclone --config rc.conf lsjson "gdrive:Out/$S" 2>/dev/null | jq -r '[.[] | select(.Name == "video.mp4")][0].ID // ""' || echo "")
+          A=$(rclone --config rc.conf lsjson "gdrive:Out/$S" 2>/dev/null | jq -r '[.[] | select(.Name == "audio.mp3")][0].ID // ""' || echo "")
+          jq -n --arg f "$F" --arg v "$V" --arg a "$A" '{drive: ("https://drive.google.com/drive/folders/" + $f), video: ("https://drive.google.com/file/d/" + $v + "/view"), audio: ("https://drive.google.com/file/d/" + $a + "/view")}' > o/result.tmp.json && mv o/result.tmp.json o/result.json
       - name: report
         env:
           SCRIPT_KEY: ${{ secrets.SCRIPT_KEY }}
@@ -227,6 +234,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].id' | xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/{}"
           if [ "${{ steps.yt.outcome }}" = failure ]; then echo '{"error":"upload failed, see the run log"}' > o/youtube.json; fi
           [ -f o/youtube.json ] || echo '{}' > o/youtube.json
+          [ -f o/result.json ] || echo '{}' > o/result.json
           jq -s '.[0] + {youtube: .[1]}' o/result.json o/youtube.json > o/r.json
           openssl enc -aes-256-cbc -pbkdf2 -iter 10000 -md sha256 -salt -pass env:SCRIPT_KEY -in o/r.json -out r.bin
       - uses: actions/upload-artifact@v4
