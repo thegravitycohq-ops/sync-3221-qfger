@@ -222,6 +222,10 @@ jobs:
           for f in video.mp4 captions.srt desc.txt thumb.jpg audio.mp3 youtube.txt; do
             [ -f o/$f ] && { rclone --config rc.conf copyto o/$f "gdrive:Out/$S/$f" || echo "drive backup skipped for $f"; }
           done
+          # retention: keep latest 3 full backups; older video.mp4 deleted, audio always kept
+          rclone --config rc.conf lsjson --recursive --files-only gdrive:Out 2>/dev/null \
+            | jq -r '[.[] | select(.Name=="video.mp4" and .Size>100000000)] | sort_by(.ModTime) | reverse | .[3:][] | .Path' \
+            | while read -r p; do rclone --config rc.conf deletefile "gdrive:Out/$p" && echo "retention: deleted $p" || echo "retention: could not delete $p"; done || echo "retention check skipped"
           F=$(rclone --config rc.conf lsjson --dirs-only gdrive:Out 2>/dev/null | jq -r --arg s "$S" '[.[] | select(.Name == $s)][0].ID // ""' || echo "")
           V=$(rclone --config rc.conf lsjson "gdrive:Out/$S" 2>/dev/null | jq -r '[.[] | select(.Name == "video.mp4")][0].ID // ""' || echo "")
           A=$(rclone --config rc.conf lsjson "gdrive:Out/$S" 2>/dev/null | jq -r '[.[] | select(.Name == "audio.mp3")][0].ID // ""' || echo "")
