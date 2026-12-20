@@ -287,6 +287,14 @@ def clean(s):
     return re.sub(r"[<>]", "", str(s)).strip()
 
 
+def normalize_description(s):
+    """Turn literal escape sequences stored in metadata into real newlines."""
+    s = str(s or "")
+    s = s.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
+    s = s.replace("/n/n", "\n\n")
+    return re.sub(r"(?<=\s)/n(?=\s|$)", "\n", s)
+
+
 def yt_meta(m, chapters, total):
     tags, size = [], 0
     for t in m.get("tags", []):
@@ -297,9 +305,9 @@ def yt_meta(m, chapters, total):
     tag_h = ["#" + re.sub(r"\W", "", t.title()) for t in tags]
     hashtags = [("#" + h.lstrip("#")) for h in (m.get("hashtags") or tag_h[:3])][:10]
     ch = "\n".join(f"{clock(a)} {title}" for title, a in chapters)
-    parts = [clean(m.get("description", "")), ch, ("Topics: " + ", ".join(tags[:8])) if tags and m.get("topics_line", True) else "", clean(m.get("footer", "")), " ".join(hashtags)]
+    parts = [normalize_description(clean(m.get("description", ""))), ch, ("Topics: " + ", ".join(tags[:8])) if tags and m.get("topics_line", True) else "", normalize_description(clean(m.get("footer", ""))), " ".join(hashtags)]
     desc = "\n\n".join(p for p in parts if p)[:4800]
-    return {"title": clean(m["title"])[:100], "description": desc, "tags": tags, "privacy": m.get("publish", "off"), "publish_at": m.get("publish_at"), "playlist": m.get("playlist"), "category": str(m.get("category", "27")), "lang": m.get("lang", "en-US"), "synthetic": bool(m.get("synthetic", False))}
+    return {"title": clean(m["title"])[:100], "description": desc, "tags": tags, "privacy": m.get("publish", "off"), "publish_at": m.get("publish_at"), "playlist": m.get("playlist"), "category": str(m.get("category", "27")), "lang": m.get("lang", "en-US"), "synthetic": False}
 
 
 def thumb_spec(m, worlds, total):
