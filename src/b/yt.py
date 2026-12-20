@@ -7,6 +7,15 @@ API = os.environ.get("YT_API", "https://www.googleapis.com")
 TOKEN_URL = os.environ.get("YT_TOKEN_URL", "https://oauth2.googleapis.com/token")
 CHUNK = 32 * 1024 * 1024  # multiple of 256 KiB, as the resumable protocol requires
 
+def normalize_description(s):
+    """Turn literal escape sequences stored in metadata into real newlines."""
+    s = str(s or "")
+    s = s.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
+    s = s.replace("/n/n", "\n\n")
+    import re as _re
+    return _re.sub(r"(?<=\s)/n(?=\s|$)", "\n", s)
+
+
 
 def call(method, url, headers=None, data=None, tries=5):
     for i in range(tries):
@@ -36,12 +45,10 @@ def access_token():
 
 
 def start_upload(tok, meta, size, lang):
-    sn = {"title": meta["title"], "description": meta["description"], "tags": meta["tags"], "categoryId": meta["category"], "defaultLanguage": lang, "defaultAudioLanguage": lang}
+    sn = {"title": meta["title"], "description": normalize_description(meta["description"]), "tags": meta["tags"], "categoryId": meta["category"], "defaultLanguage": lang, "defaultAudioLanguage": lang}
     st = {"privacyStatus": meta["privacy"], "selfDeclaredMadeForKids": False}
     if meta.get("publish_at"):
         st["publishAt"] = meta["publish_at"]
-    if meta.get("synthetic"):
-        st["containsSyntheticMedia"] = True
     h = {"Authorization": "Bearer " + tok, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}
     return call("POST", f"{API}/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", h, json.dumps({"snippet": sn, "status": st}).encode())
 
